@@ -1,0 +1,700 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr" class="i18n-pending">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icon.png">
+<title data-i18n="page.title"></title>
+<meta name="description" content="" data-i18n-attr="content:hero.lede">
+<!--
+  도우미 받는 곳: relay.regenntwrks.com/helper (2026-09-26).
+  소비자판 앱의 '도우미 앱 받기'(HelperLink.DOWNLOAD_URL)와 스토어 설명이 이 주소를 가리킨다. 주소를 바꾸면 셋을 함께 바꾼다.
+
+  설계 근거
+   · 값·부품은 첫 장(web/landing/index.html)과 같다. 같은 회사의 같은 제품으로 보이게.
+   · 판·크기·SHA-256 은 배포 때 web/deploy.sh 가 만드는 /helper/latest.json 에서 읽는다(손으로 적지 않는다).
+     그 파일이 없거나 읽기에 실패해도 받기 단추는 그대로 돈다. data-fact 세 자리는 그 계약이라 이름을 바꾸지 않는다.
+   · 서명 인증서 지문은 판이 바뀌어도 같다(텐시아·도우미가 같은 키: 서로를 알아보는 근거) → 글로 고정한다.
+   · 도우미 동의 화면(helper/…/strings.xml consent_*)과 같은 말만 한다: 읽는 것 둘, 읽지 않는 것 넷.
+   · 설치 단계는 앱의 설치 순서 시트(onboard_install_1..4)와 같은 순서다: 출처 허용 → Play 프로텍트 → 도우미 열기.
+     제한된 설정은 고친 순서 그대로: 접근성 스위치를 먼저 눌러 보고, 회색이면 앱 정보 ⋮ 제한된 설정 허용.
+
+  여러 언어(2026-10-06, CUBE 대조 helper-page-i18n)
+   · 화면에 보이는 글은 모두 언어별 사전 web/helper/i18n/<언어>.json 에서 온다. 이 파일에는 글을 적지 않는다.
+     data-i18n="열쇠"(글), data-i18n-attr="속성:열쇠"(속성). 사전 값에 쓸 수 있는 꾸밈은 <b>…</b> 하나뿐이고
+     innerHTML 로 넣지 않는다(굵은 글만 따로 만들어 붙인다).
+   · 언어 고르기 차례: 주소의 ?hl=언어 → 사람이 메뉴로 고른 언어(이 브라우저에만 기억) → navigator.languages → 영어.
+     메뉴로 바꾸면 주소의 hl 도 바꿔, 그 주소를 건네면 같은 언어로 열린다.
+   · 언어 꼬리표는 BCP-47 이고 앱의 locales_config 와 같다(he · fil · id · zh-TW). 옛 꼬리표(iw · tl · in)도 알아본다.
+   · ar · fa · ur · he 는 오른쪽에서 왼쪽(dir="rtl"). 지문·번호·전자우편은 dir="ltr" 로 둔다.
+   · 새 언어를 열 때: i18n/<언어>.json 을 en.json 과 같은 열쇠로 만들고 아래 READY 에 꼬리표를 더한다.
+     web/deploy.sh 가 i18n 폴더를 함께 올리고 web/serve/server.js 가 /helper/i18n/<언어>.json 으로 내보낸다.
+   · 검사: node tools/check-web-i18n.cjs (run-tests.sh 가 돌린다). 사전의 열쇠가 언어마다 같은지, 이 파일에 남은 글이
+     없는지, 언어 목록이 앱과 같은지 본다. 글이 아닌 고정값(지문·사업자 번호·전자우편)은 data-literal 로 표시한다.
+   · 사전을 못 읽으면 영어 사전으로 한 번 더 해 보고, 그래도 안 되면 한 번 다시 부른다. 바깥 주소는 부르지 않는다.
+
+  받기 단추(2026-10-25)
+   · 본 단추(#get-apk)는 안심 카드 아래에 있다. 그 단추가 화면 밖이면 화면 아래에 같은 글의 띠(#get-apk-bar)를 세운다.
+     받으러 온 사람이 스크롤을 찾지 않게. 본 단추가 60% 넘게 보이면 띠는 숨는다(IntersectionObserver).
+   · 두 단추는 같은 방문표(dn)를 쓴다 — 서버가 한 방문에 한 번만 세도록. 이 스크립트가 fetch 사슬 뒤에 따로 서는 것과
+     사슬이 .catch 로 닫히는 것을 tools/check-helper-page.cjs 가 본다(2026-10-24 에 사슬이 끊겨 판·크기가 '-' 로 남고
+     방문표가 안 붙은 일이 있었다. 브라우저에서만 드러났다).
+
+  글덩이를 줄인 자리(2026-10-25, '텍스트 위주라 이해가 안 된다'는 지적)
+   · 안심 카드의 첫 줄은 글 없는 <li>(그림 하나)가 남아 있었다 — '인터넷을 쓰지 않아요' 항목을 지울 때 그 줄만 남긴 것.
+     그 탓에 그림과 글이 한 칸씩 어긋나 보였다. 지금은 네 줄이 모두 그림 + 굵은 한 줄 + 풀이로 짝이 맞는다
+     (tools/check-helper-page.cjs 가 '글 없는 목록 줄'을 센다).
+   · 설치 여덟 단계는 저마다 무엇을 하는 자리인지 그림(.sico)을 앞에 붙였다(내려받기 · 폴더에서 열기 · 막힘 풀기 ·
+     되돌리기 · 앱 목록 · 마이크 · 접근성 · 끝). 덧말(.note)은 한 단계 흐리게 물러나 본 줄이 먼저 읽힌다.
+   · 4단계('Play 프로텍트 다시 켜기')는 껐던 것을 되돌리는 단계라 왼쪽 기둥과 파란 방패✓로 갈라 세운다 — 지나치면
+     폰이 약해진 채로 남는다.
+   · 사전에 열쇠가 없으면 그 자리는 빈 채로 남는다(2026-10-25 실측: trust.crashReports 가 영어 사전에 없어 안심 카드
+     둘째 줄이 그림만 남았다). 스크립트가 빈 자리와 빈 줄을 숨기고, 언어를 바꿔 채워지면 스스로 돌아온다(data-empty).
+   · 320px 폰에서 안심 카드의 17rem 칸이 카드 밖으로 6px 넘쳤다 → minmax(min(17rem,100%),1fr).
+-->
+<style>
+  :root {
+    --ink:#191F28; --muted:#4E5968; --line:#E5E8EB; --ground:#F7F8FA; --surface:#FFFFFF;
+    --tint:#F2F4F6; --blue:#1B64DA; --ok:#EAF3FF; --onok:#191F28;
+    --card-radius:16px; --part-radius:12px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --ink:#E9EBEF; --muted:#A2AAB8; --line:#2E3138; --ground:#121318; --surface:#1B1D23;
+      --tint:#23262D; --blue:#6C9CF7; --ok:#172A44; --onok:#E9EBEF;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust:100%; }
+  body {
+    margin:0; background:var(--ground); color:var(--ink);
+    font-family:-apple-system, BlinkMacSystemFont, "Segoe UI", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+    line-height:1.7; font-size:16px; overflow-wrap:anywhere;
+  }
+  /* 한국어만 낱말 단위로 줄을 바꾼다. 중국어·일본어에 걸면 띄어쓰기가 없어 줄이 넘친다 */
+  html:lang(ko) body { word-break:keep-all; }
+  /* 사전을 읽기 전에는 빈 틀을 보이지 않는다(읽고 나서 한 번에 선다) */
+  html.i18n-pending main, html.i18n-pending footer { visibility:hidden; }
+  .wrap { max-width:44rem; margin:0 auto; padding:0 1.25rem; }
+  /* .wrap(클래스)이 main(태그)보다 세서 예전엔 이 여백이 0 이었다(맨 위 로고가 주소창에 붙었다, 2026-10-07) */
+  main.wrap { padding-block:3.5rem 4rem; }
+  .top { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.75rem; margin:0 0 2rem; }
+  .brand { display:flex; align-items:center; gap:.5rem; text-decoration:none; }
+  .brand .mark { width:28px; height:28px; border-radius:22%; background:#033264;
+    display:inline-flex; align-items:center; justify-content:center; flex:none; }
+  .brand .mark svg { width:19px; height:19px; display:block; }
+  .brand .name { font-weight:600; font-size:1.0625rem; color:var(--ink); letter-spacing:-.01em; }
+  .brand .by { font-size:.75rem; color:var(--muted); letter-spacing:.06em; }
+  .lang { position:relative; display:inline-flex; align-items:center; }
+  .lang svg { position:absolute; inset-inline-start:.75rem; width:1rem; height:1rem; color:var(--muted); pointer-events:none; }
+  .lang svg.chev { inset-inline-start:auto; inset-inline-end:.75rem; width:.875rem; height:.875rem; }
+  .lang select { appearance:none; -webkit-appearance:none; min-height:2.75rem; padding-block:0; padding-inline:2.25rem 2.125rem;
+    border:1px solid var(--line); border-radius:var(--part-radius); background:var(--surface); color:var(--ink);
+    font:inherit; font-size:.9375rem; cursor:pointer; }
+  .lang select:focus-visible { outline:2px solid var(--blue); outline-offset:2px; }
+  .sr { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
+  h1 { font-size:clamp(1.75rem, 1.2rem + 2.2vw, 2.5rem); line-height:1.28; letter-spacing:-.02em; margin:0 0 .75rem; }
+  .lede { font-size:1.125rem; color:var(--muted); margin:0; }
+  h2 { font-size:1.25rem; line-height:1.4; margin:0 0 .75rem; letter-spacing:-.01em; }
+  p { margin:.5rem 0; }
+  ul, ol { margin:.5rem 0; padding:0; list-style:none; }
+  .card { background:var(--surface); border:1px solid var(--line); border-radius:var(--card-radius); padding:1.125rem; margin:0; }
+  .tone { background:var(--ok); color:var(--onok); border:0; border-radius:var(--card-radius); padding:1.125rem; }
+  .stack { display:flex; flex-direction:column; gap:1.5rem; margin-top:1.5rem; }
+  .group { display:flex; flex-direction:column; gap:.375rem; }
+  .row { display:flex; gap:.625rem; align-items:flex-start; margin:.5rem 0; }
+  .row svg { flex:none; width:1.125rem; height:1.125rem; margin-top:.3rem; color:var(--blue); }
+  .row.no svg { color:var(--muted); }
+  .row b { font-weight:600; }
+  .steps li { display:flex; gap:.75rem; align-items:flex-start; margin:.625rem 0; }
+  .steps .n { flex:none; width:1.625rem; height:1.625rem; border-radius:999px; background:var(--tint); color:var(--ink);
+    display:inline-flex; align-items:center; justify-content:center; font-size:.8125rem; font-weight:600; margin-top:.125rem; }
+  /* 설치 단계의 훑기 앵커(2026-10-25). 번호만 있으면 여덟 줄이 같은 글 덩어리로 보여, 어디서 막혔는지 찾을 수가 없다.
+     한 줄 = 번호 · 종류 그림 · 짧은 제목이고, 긴 설명은 그 줄을 눌러 펼친다(첫 줄만 펼친 채로 둔다 — 접는 법을 보여 주려고).
+     제목이 여덟 줄이면 '내려받기 · 파일 열기 · 막힘 풀기 · 되돌리기 · 앱 열기 · 마이크 · 접근성 · 끝'이 한눈에 남는다 */
+  .steps li { display:block; margin:0; }
+  .steps summary { display:flex; align-items:center; gap:.75rem; min-height:3rem; padding-block:.5rem;
+    cursor:pointer; list-style:none; }
+  .steps summary::-webkit-details-marker { display:none; }
+  .steps summary:focus-visible { outline:2px solid var(--blue); outline-offset:2px; border-radius:6px; }
+  .steps .ttl { flex:1; min-width:0; font-weight:600; line-height:1.4; }
+  .steps .chev { flex:none; width:1rem; height:1rem; color:var(--muted); transition:transform 160ms cubic-bezier(.23,1,.32,1); }
+  .steps details[open] .chev { transform:rotate(180deg); }
+  .steps .sico { flex:none; width:1.125rem; height:1.125rem; color:var(--muted); }
+  .steps .body { padding-bottom:.75rem; color:var(--ink); }
+  .steps .note { color:var(--muted); }
+  /* 4단계는 껐던 것을 되돌리는 단계다 — 지나치면 폰이 약해진 채로 남는다. 기둥과 색으로 다른 단계와 갈라 세운다 */
+  .steps li.restore { border-inline-start:3px solid var(--blue); margin-inline-start:-.75rem; padding-inline-start:.5rem; border-radius:2px; }
+  .steps li.restore .sico { color:var(--blue); }
+  /* 안심 카드(2026-10-15): 그림 · 굵은 한 줄 · 흐린 풀이. 넓은 화면은 두 칸, 폰은 한 칸.
+     320px 폰에서는 17rem(272px)이 카드 안쪽(238px)보다 넓어 줄이 카드 밖으로 6px 넘쳤다(2026-10-25 실측) → min() 으로 줄인다 */
+  .trust { display:grid; grid-template-columns:repeat(auto-fit, minmax(min(17rem, 100%), 1fr)); gap:.875rem 1.25rem; margin:0; }
+  .trust li { display:flex; gap:.75rem; align-items:flex-start; }
+  .trust svg { flex:none; width:1.375rem; height:1.375rem; margin-top:.1rem; color:var(--blue); }
+  .trust b { display:block; font-weight:600; line-height:1.45; }
+  .trust span { display:block; color:var(--muted); font-size:.9375rem; line-height:1.55; margin-top:.125rem; }
+  .more { margin:1rem 0 0; font-size:.9375rem; }
+  /* 스스로 확인하는 길 한 줄 — 가위표 줄의 글자선(그림 1.125 + 사이 .625)에 선다. 흐린 글(--muted)은 파란 판 위에서도 4.5:1 을 넘는다 */
+  .tone .check { margin:.25rem 0 0; padding-inline-start:1.75rem; }
+  /* Play 프로텍트 그림 안내: 글자 없는 작은 폰 그림. 파란 고리가 누를 곳 */
+  .pp-guide { display:flex; flex-direction:column; gap:.75rem; margin:.75rem 0 .25rem; }
+  .pp-guide svg { display:block; width:100%; height:auto; }
+  /* 폰 크기가 같게: 네 대가 칸을 채우고(폭 310) 두 대 · 한 대는 그만큼 좁힌다 */
+  .pp-guide svg.pp-2 { max-width:48.4%; }
+  .pp-guide svg.pp-1 { max-width:22.6%; }
+  /* 오른쪽에서 왼쪽 언어(fa · ur 이 많다)는 그림을 뒤집는다: 그 폰의 화면도 스위치가 반대쪽이고, 차례도 오른쪽부터 읽는다(2026-11-01, 앱 InstallPictures 와 같게) */
+  html[dir="rtl"] .pp-guide svg { transform:scaleX(-1); }
+  .pp-phone rect { fill:var(--surface); stroke:var(--line); stroke-width:1.5; }
+  .pp-sheet rect { fill:var(--tint); }
+  .pp-bar { fill:var(--line); }
+  .pp-tile { fill:var(--tint); }
+  .pp-dot, .pp-gear { fill:var(--muted); }
+  .pp-shield { fill:var(--muted); }
+  .pp-link { fill:var(--blue); }
+  .pp-off { fill:var(--line); }
+  .pp-knob { fill:var(--surface); }
+  .pp-hit { fill:none; stroke:var(--blue); stroke-width:2; }
+  .pp-line, .pp-arrow { fill:none; stroke:var(--muted); stroke-width:1.5; stroke-linecap:round; stroke-linejoin:round; }
+  .steps .note { display:flex; gap:.5rem; align-items:flex-start; margin-top:.375rem; font-size:.9375rem; }
+  .steps .note svg { flex:none; width:1.125rem; height:1.125rem; margin-top:.2rem; color:var(--blue); }
+  .actions { display:flex; flex-wrap:wrap; gap:.625rem; align-items:center; margin-top:1rem; }
+  .btn { display:inline-flex; align-items:center; justify-content:center; min-height:3rem; padding:0 1.125rem;
+    border-radius:var(--part-radius); font-size:.9375rem; font-weight:600; text-decoration:none; border:1px solid transparent; cursor:pointer; }
+  .btn.primary { background:var(--blue); color:#fff; }
+  @media (prefers-color-scheme: dark) { .btn.primary { color:#0B1524; } }
+  .btn.ghost { background:transparent; color:var(--blue); border-color:var(--line); }
+  .btn:focus-visible, a:focus-visible { outline:2px solid var(--blue); outline-offset:2px; }
+  /* 누름 반응(2026-10-25): 손가락이 닿은 것을 160ms 안에 몸으로 알린다. hover 는 손가락 화면에서 눌린 채로 남으므로
+     마우스가 있는 화면에만 준다 */
+  .btn { transition: transform 160ms cubic-bezier(.23,1,.32,1), filter 160ms ease; }
+  .btn:active { transform:scale(.97); }
+  @media (hover:hover) and (pointer:fine) { .btn:hover { filter:brightness(1.05); } }
+  /* 받기 단추가 화면 밖으로 나가면 아래에 붙는 띠(2026-10-25). 안심 카드를 먼저 읽게 두되,
+     받으러 온 사람이 스크롤을 찾지 않아도 되게 한다 — 본 단추가 보이는 동안에는 뜨지 않는다(IntersectionObserver).
+     아래 안전 영역(제스처 바)을 padding 으로 비켜 둔다 */
+  .cta-bar { position:fixed; inset-inline:0; bottom:0; z-index:20; display:flex; gap:.625rem; padding:.625rem .875rem;
+    padding-bottom:calc(.625rem + env(safe-area-inset-bottom)); background:var(--surface);
+    border-top:1px solid var(--line); box-shadow:0 -6px 20px rgba(0,0,0,.12);
+    animation:bar-in 200ms cubic-bezier(.23,1,.32,1) both; }
+  /* 띠는 아래에서 올라온다 — 툭 나타나면 화면이 튄 것처럼 보인다. 붙어 있는 방향에서 들어오고 나간다 */
+  @keyframes bar-in { from { transform:translateY(100%); } to { transform:translateY(0); } }
+  .cta-bar[hidden] { display:none; }
+  .cta-bar .btn { flex:1; }
+  /* 띠가 떠 있는 동안 문서 끝이 가려지지 않게(띠 높이 3rem + 여백) */
+  body.cta-open { padding-bottom:5.5rem; }
+  .hint { color:var(--muted); font-size:.875rem; margin:.5rem 0 0; }
+  .after-get { color:var(--ink); font-size:1rem; }
+  .verify { margin-top:.75rem; }
+  /* 기본 화살표(▸)를 지우지 않는다: display 를 바꾸면 사라져 펼칠 수 있다는 표시가 없었다. 누를 자리 높이는 위아래 여백으로 */
+  .verify summary { color:var(--muted); font-size:.875rem; cursor:pointer; padding-block:.625rem; }
+  .verify summary:focus-visible { outline:2px solid var(--blue); outline-offset:2px; }
+  .facts { display:grid; grid-template-columns:auto 1fr; gap:.25rem .75rem; margin:.75rem 0 0; font-size:.875rem; }
+  .facts dt { color:var(--muted); }
+  .facts dd { margin:0; font-family:ui-monospace, "Cascadia Mono", Consolas, monospace; font-size:.8125rem; }
+  /* 지문·해시·번호는 오른쪽에서 왼쪽 화면에서도 왼쪽부터 읽는 값이다(dir="ltr"). 칸 안에서는 화면 방향의 시작에 붙인다 */
+  html[dir="rtl"] dd[dir="ltr"] { text-align:right; }
+  footer { border-top:1px solid var(--line); padding:1.5rem 0 3rem; color:var(--muted); font-size:.875rem; }
+  footer dl { display:grid; grid-template-columns:auto 1fr; gap:.25rem .75rem; margin:.75rem 0 0; }
+  footer dt { color:var(--muted); }
+  footer dd { margin:0; color:var(--ink); }
+  a { color:var(--blue); }
+  @media (prefers-reduced-motion: reduce) { * { transition:none !important; animation:none !important; } }
+</style>
+</head>
+<body>
+<main class="wrap">
+
+  <div class="top">
+    <a class="brand" href="/">
+      <span class="mark" aria-hidden="true"><svg viewBox="0 0 72 72"><g fill="#fff">
+        <path d="M35,12 A24,24 0 0 0 35,60 Z"/>
+        <path d="M41,36 a10,10 0 1 0 20,0 a10,10 0 1 0 -20,0 Z"/></g></svg></span>
+      <span class="name" data-i18n="brand.name"></span>
+      <span class="by" data-literal>REGEN NETWORKS</span>
+    </a>
+    <div class="lang">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3,12 H21 M12,3 C9,6 9,18 12,21 M12,3 C15,6 15,18 12,21"/></svg>
+      <label class="sr" for="lang" data-i18n="lang.label"></label>
+      <select id="lang"></select>
+      <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6,9 L12,15 L18,9"/></svg>
+    </div>
+  </div>
+
+  <h1 data-i18n="hero.title"></h1>
+  <p class="lede" data-i18n="hero.lede"></p>
+
+  <div class="stack">
+
+    <!-- 안심 카드(2026-10-15): 받기 단추 · 설치 경고보다 먼저. 앱의 설치 순서 시트 · 도우미 첫 화면과 같은 네 가지를 같은 그림으로
+         (그림은 app/…/drawable/ic_trust_*.xml 과 같은 길). 자세한 목록은 아래 #reads 에 그대로 두고 고리로 잇는다 -->
+    <section class="group" aria-labelledby="trust">
+      <h2 id="trust" data-i18n="trust.title"></h2>
+      <div class="card">
+        <ul class="trust">
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5,12C4.8,7.6 8.2,5.5 12,5.5S19.2,7.6 21.5,12C19.2,16.4 15.8,18.5 12,18.5S4.8,16.4 2.5,12zM12,12m-2.9,0a2.9,2.9 0,1 1,5.8 0a2.9,2.9 0,1 1,-5.8 0"/></svg>
+            <div><b data-i18n="trust.reads"></b><span data-i18n="trust.readsBody"></span></div></li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12,3.2L19,5.9V11.4C19,15.6 16.1,19 12,20.8C7.9,19 5,15.6 5,11.4V5.9ZM8.9,12.1L11.1,14.3L15.3,10"/></svg>
+            <div><b data-i18n="trust.maker"></b><span data-i18n="trust.makerBody"></span></div></li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8,6.8h8a5.2,5.2 0,0 1,0 10.4h-8a5.2,5.2 0,0 1,0 -10.4zM8,12m-2.5,0a2.5,2.5 0,1 1,5 0a2.5,2.5 0,1 1,-5 0"/></svg>
+            <div><b data-i18n="trust.off"></b><span data-i18n="trust.offBody"></span></div></li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6,3.5h8l4,4v13H6zM14,3.5v4h4M12,11v3M12,17h.01"/></svg>
+            <div><b data-i18n="trust.crashReports"></b><span data-i18n="trust.crashReportsBody"></span></div></li>
+        </ul>
+        <p class="more"><a href="#reads" data-i18n="trust.more"></a></p>
+      </div>
+    </section>
+
+    <section class="group" aria-labelledby="get">
+      <h2 id="get" data-i18n="get.title"></h2>
+      <!-- 삼성 폰이면 Galaxy Store 가 먼저(2026-10-12, docs/galaxy-store-helper-2026-10-12.md). 웹에서 받은 접근성 앱은 Play 프로텍트가
+           막는다(한국 삼성 안드로이드 16 실측, '확인'뿐). 스토어 판이 공개된 나라의 삼성 폰에서만 보인다(아래 GALAXY_TIME_ZONES, 빈 목록이면 숨김) -->
+      <div class="card" id="galaxy" hidden>
+        <p data-i18n="galaxy.body"></p>
+        <div class="actions">
+          <a class="btn primary" id="get-galaxy" href="https://galaxystore.samsung.com/detail/com.regen.relay.helper" data-i18n="galaxy.button"></a>
+        </div>
+      </div>
+      <div class="card">
+        <p id="get-intro" data-i18n="get.intro"></p>
+        <div class="actions">
+          <a class="btn primary" id="get-apk" href="/helper/tencia-helper.apk" download data-i18n="get.button"></a>
+        </div>
+        <!-- 받기를 누른 뒤에만 보인다: 브라우저의 '유해한 파일' 창과 잠깐 뜨는 '열기' 띠를 놓치지 않게(2026-10-07 새로 깔기 점검) -->
+        <p class="hint after-get" id="after-get" data-i18n="get.after" hidden></p>
+        <dl class="facts">
+          <dt data-i18n="get.version"></dt><dd dir="ltr" data-fact="version">-</dd>
+          <dt data-i18n="get.size"></dt><dd dir="ltr" data-fact="size">-</dd>
+        </dl>
+        <!-- 지문 두 줄은 접어 둔다: 받기 단추 바로 아래의 긴 16진수 표가 처음 쓰는 사람에게 겁을 줬다(2026-10-07 새로 깔기 점검).
+             확인하려는 사람은 펼쳐 본다. data-fact="sha256" 은 배포 계약이라 이름을 바꾸지 않는다 -->
+        <details class="verify">
+          <summary data-i18n="get.verify"></summary>
+          <dl class="facts">
+            <dt data-i18n="get.apkSha"></dt><dd dir="ltr" data-fact="sha256">-</dd>
+            <dt data-i18n="get.certSha"></dt><dd dir="ltr" data-literal>9b:15:41:29:80:67:48:c0:0c:8c:03:49:20:ae:37:77:be:65:ac:76:e9:3c:08:4a:8e:ac:68:46:fe:92:48:eb</dd>
+          </dl>
+          <p class="hint" data-i18n="get.hint"></p>
+        </details>
+      </div>
+    </section>
+
+    <section class="group" aria-labelledby="install">
+      <h2 id="install" data-i18n="install.title"></h2>
+      <div class="card">
+        <ol class="steps">
+          <li id="step-get"><details class="step" open>
+            <summary><span class="n">1</span><span class="sico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12,4 V13.5 M8.2,10.2 L12,14 L15.8,10.2 M5,18.4 h14"/></svg></span><span class="ttl" data-i18n="install.t1"></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6,9 L12,15 L18,9"/></svg></summary>
+            <div class="body"><span data-i18n="install.step0"></span></div>
+          </details></li>
+          <li><details class="step">
+            <summary><span class="n">2</span><span class="sico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4,7.5 h6.4 l1.8,2 H20 v8.5 H4 z"/></svg></span><span class="ttl" data-i18n="install.t2"></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6,9 L12,15 L18,9"/></svg></summary>
+            <div class="body"><span data-i18n="install.step1"></span>
+            <!-- 받은 파일 열기와 처음 받은 앱 막힘(2026-11-01): 알림 띠의 열기 · 설정으로 · 이 출처 허용 · 설치. 앱의 설치 순서 시트와 같은 그림. 이 단계는 브라우저에서 일어나 이 페이지가 유일한 안내다 -->
+            <div class="pp-guide" aria-hidden="true">
+              <svg viewBox="0 0 310 124"><g class="pp-phone"><rect x="3" y="3" width="64" height="118" rx="10"/><rect x="83" y="3" width="64" height="118" rx="10"/><rect x="163" y="3" width="64" height="118" rx="10"/><rect x="243" y="3" width="64" height="118" rx="10"/></g>
+                <rect class="pp-bar" x="10" y="13" width="50" height="8" rx="4"/><rect class="pp-tile" x="10" y="31" width="50" height="34" rx="4"/><rect class="pp-bar" x="10" y="73" width="36" height="4" rx="2"/><rect class="pp-bar" x="10" y="81" width="26" height="4" rx="2"/>
+                <rect class="pp-tile" x="9" y="97" width="52" height="20" rx="5"/><rect class="pp-bar" x="14" y="105" width="20" height="4" rx="2"/><rect class="pp-link" x="40" y="104" width="16" height="6" rx="3"/><rect class="pp-hit" x="36" y="99" width="24" height="16" rx="8"/>
+                <g class="pp-sheet"><rect x="89" y="34" width="52" height="58" rx="6"/><rect x="249" y="34" width="52" height="58" rx="6"/></g>
+                <path class="pp-shield" d="M115 40l6.3 2.1v4.9c0 4.2-2.8 7-6.3 8.4-3.5-1.4-6.3-4.2-6.3-8.4v-4.9z"/><rect class="pp-bar" x="95" y="61" width="40" height="4" rx="2"/><rect class="pp-bar" x="95" y="69" width="28" height="4" rx="2"/><rect class="pp-bar" x="95" y="82" width="12" height="4" rx="2"/><rect class="pp-link" x="115" y="80" width="20" height="6" rx="3"/><rect class="pp-hit" x="111" y="75" width="28" height="16" rx="8"/>
+                <rect class="pp-bar" x="170" y="16" width="30" height="4" rx="2"/><rect class="pp-bar" x="170" y="36" width="26" height="4" rx="2"/><rect class="pp-bar" x="170" y="44" width="18" height="3" rx="1.5"/><rect class="pp-off" x="202" y="35" width="17" height="10" rx="5"/><circle class="pp-knob" cx="207" cy="40" r="3.5"/><rect class="pp-hit" x="197" y="30" width="27" height="20" rx="10"/><rect class="pp-tile" x="170" y="61" width="50" height="22" rx="4"/>
+                <rect class="pp-link" x="268" y="40" width="14" height="14" rx="3.5"/><rect class="pp-bar" x="255" y="61" width="40" height="4" rx="2"/><rect class="pp-bar" x="255" y="82" width="12" height="4" rx="2"/><rect class="pp-link" x="275" y="80" width="20" height="6" rx="3"/><rect class="pp-hit" x="271" y="75" width="28" height="16" rx="8"/>
+                <path class="pp-arrow" d="M70 62h10m-3-3l3 3-3 3M150 62h10m-3-3l3 3-3 3M230 62h10m-3-3l3 3-3 3"/></svg>
+            </div>
+            <span class="note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12,12m-8.2,0a8.2,8.2 0,1 1,16.4 0a8.2,8.2 0,1 1,-16.4 0M12,11.2v5M12,7.9v0.05"/></svg><span data-i18n="install.autoBlocker"></span></span></div>
+          </details></li>
+          <li><details class="step">
+            <summary><span class="n">3</span><span class="sico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12,3.2 L19,5.9 V11.4 C19,15.6 16.1,19 12,20.8 C7.9,19 5,15.6 5,11.4 V5.9 Z M9.6,9.6 L14.4,14.4 M14.4,9.6 L9.6,14.4"/></svg></span><span class="ttl" data-i18n="install.t3"></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6,9 L12,15 L18,9"/></svg></summary>
+            <div class="body"><span data-i18n="install.step2"></span>
+            <!-- Play 프로텍트 그림 안내(2026-10-30): 글자 없이 어디를 누르는지만 보인다. 33개 언어에 번역할 글이 없고, 영어가 낯선 사람도 본다.
+                 받은 주소 702 가운데 도우미까지 간 설치가 약 6% 라 가장 많이 멈추는 자리다. 파란 고리가 누를 곳이다. 글은 위 문장이 맡아 낭독기에서는 뺀다 -->
+            <div class="pp-guide" aria-hidden="true">
+              <svg class="pp-2" viewBox="0 0 150 124"><g class="pp-phone"><rect x="3" y="3" width="64" height="118" rx="10"/><rect x="83" y="3" width="64" height="118" rx="10"/></g>
+                <g class="pp-sheet"><rect x="9" y="34" width="52" height="58" rx="6"/><rect x="89" y="34" width="52" height="58" rx="6"/></g>
+                <path class="pp-shield" d="M35 42l9 3v7c0 6-4 10-9 12-5-2-9-6-9-12v-7z"/><path class="pp-shield" d="M115 42l9 3v7c0 6-4 10-9 12-5-2-9-6-9-12v-7z"/>
+                <rect class="pp-bar" x="15" y="70" width="40" height="4" rx="2"/><rect class="pp-bar" x="95" y="70" width="40" height="4" rx="2"/>
+                <rect class="pp-bar" x="15" y="80" width="26" height="4" rx="2"/><path class="pp-line" d="M45 79l3 3 3-3"/>
+                <rect class="pp-bar" x="95" y="80" width="26" height="4" rx="2"/><rect class="pp-hit" x="11" y="75" width="44" height="14" rx="7"/>
+                <rect class="pp-link" x="99" y="100" width="32" height="6" rx="3"/><rect class="pp-hit" x="93" y="95" width="44" height="16" rx="8"/>
+                <path class="pp-arrow" d="M70 62h10m-3-3l3 3-3 3"/></svg>
+              <svg viewBox="0 0 310 124"><g class="pp-phone"><rect x="3" y="3" width="64" height="118" rx="10"/><rect x="83" y="3" width="64" height="118" rx="10"/><rect x="163" y="3" width="64" height="118" rx="10"/><rect x="243" y="3" width="64" height="118" rx="10"/></g>
+                <rect class="pp-bar" x="10" y="14" width="34" height="10" rx="5"/><circle class="pp-dot" cx="55" cy="19" r="5"/><circle class="pp-hit" cx="55" cy="19" r="9"/>
+                <rect class="pp-tile" x="10" y="36" width="50" height="22" rx="4"/><rect class="pp-tile" x="10" y="64" width="50" height="22" rx="4"/><rect class="pp-tile" x="10" y="92" width="50" height="22" rx="4"/>
+                <rect class="pp-bar" x="90" y="16" width="50" height="4" rx="2"/><rect class="pp-bar" x="102" y="32" width="38" height="4" rx="2"/><circle class="pp-dot" cx="95" cy="34" r="3"/>
+                <path class="pp-shield" d="M95 47l5 2v4c0 3-2 5-5 7-3-2-5-4-5-7v-4z"/><rect class="pp-bar" x="104" y="51" width="34" height="4" rx="2"/><rect class="pp-hit" x="86" y="42" width="58" height="22" rx="8"/>
+                <rect class="pp-bar" x="102" y="72" width="38" height="4" rx="2"/><circle class="pp-dot" cx="95" cy="74" r="3"/><rect class="pp-bar" x="102" y="88" width="38" height="4" rx="2"/><circle class="pp-dot" cx="95" cy="90" r="3"/>
+                <path class="pp-shield" d="M195 44l13 4v10c0 9-6 15-13 18-7-3-13-9-13-18V48z"/><rect class="pp-bar" x="175" y="88" width="40" height="4" rx="2"/><rect class="pp-bar" x="181" y="98" width="28" height="4" rx="2"/>
+                <circle class="pp-gear" cx="215" cy="19" r="4"/><circle class="pp-hit" cx="215" cy="19" r="9"/>
+                <rect class="pp-bar" x="250" y="30" width="28" height="4" rx="2"/><rect class="pp-bar" x="250" y="38" width="20" height="3" rx="1.5"/><rect class="pp-off" x="282" y="29" width="17" height="10" rx="5"/><circle class="pp-knob" cx="287" cy="34" r="3.5"/><rect class="pp-hit" x="277" y="24" width="27" height="20" rx="10"/>
+                <rect class="pp-bar" x="250" y="60" width="28" height="4" rx="2"/><rect class="pp-bar" x="250" y="68" width="20" height="3" rx="1.5"/><rect class="pp-off" x="282" y="59" width="17" height="10" rx="5"/><circle class="pp-knob" cx="287" cy="64" r="3.5"/>
+                <path class="pp-arrow" d="M70 62h10m-3-3l3 3-3 3M150 62h10m-3-3l3 3-3 3M230 62h10m-3-3l3 3-3 3"/></svg>
+            </div>
+            <span class="note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12,12m-8.2,0a8.2,8.2 0,1 1,16.4 0a8.2,8.2 0,1 1,-16.4 0M12,11.2v5M12,7.9v0.05"/></svg><span data-i18n="install.step2Note"></span></span></div>
+          </details></li>
+          <li class="restore"><details class="step">
+            <summary><span class="n">4</span><span class="sico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12,3.2 L19,5.9 V11.4 C19,15.6 16.1,19 12,20.8 C7.9,19 5,15.6 5,11.4 V5.9 Z M8.9,12.1 L11.1,14.3 L15.3,10"/></svg></span><span class="ttl" data-i18n="install.t4"></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6,9 L12,15 L18,9"/></svg></summary>
+            <div class="body"><span data-i18n="install.protectOn"></span>
+            <!-- 앞 단계에서 끈 앱 검사 스위치를 다시 켠다(2026-11-01). 끄는 그림의 마지막 폰과 같은 자리 -->
+            <div class="pp-guide" aria-hidden="true">
+              <svg class="pp-1" viewBox="0 0 70 124"><g class="pp-phone"><rect x="3" y="3" width="64" height="118" rx="10"/></g>
+                <rect class="pp-bar" x="10" y="30" width="28" height="4" rx="2"/><rect class="pp-bar" x="10" y="38" width="20" height="3" rx="1.5"/><rect class="pp-link" x="42" y="29" width="17" height="10" rx="5"/><circle class="pp-knob" cx="54" cy="34" r="3.5"/><rect class="pp-hit" x="37" y="24" width="27" height="20" rx="10"/>
+                <rect class="pp-bar" x="10" y="60" width="28" height="4" rx="2"/><rect class="pp-bar" x="10" y="68" width="20" height="3" rx="1.5"/><rect class="pp-off" x="42" y="59" width="17" height="10" rx="5"/><circle class="pp-knob" cx="47" cy="64" r="3.5"/></svg>
+            </div></div>
+          </details></li>
+          <li><details class="step">
+            <summary><span class="n">5</span><span class="sico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5,4.5 h6 v6 h-6 z M13.5,4.5 h6 v6 h-6 z M4.5,13.5 h6 v6 h-6 z M13.5,13.5 h6 v6 h-6 z"/></svg></span><span class="ttl" data-i18n="install.t5"></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6,9 L12,15 L18,9"/></svg></summary>
+            <div class="body"><span data-i18n="install.step3"></span></div>
+          </details></li>
+          <li><details class="step">
+            <summary><span class="n">6</span><span class="sico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12,4 a2.6,2.6 0 0 1 2.6,2.6 v4.8 a2.6,2.6 0 0 1 -5.2,0 V6.6 A2.6,2.6 0 0 1 12,4 Z M7,11.5 a5,5 0 0 0 10,0 M12,16.5 V19.4"/></svg></span><span class="ttl" data-i18n="install.t6"></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6,9 L12,15 L18,9"/></svg></summary>
+            <div class="body"><span data-i18n="install.step4"></span></div>
+          </details></li>
+          <li><details class="step">
+            <summary><span class="n">7</span><span class="sico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12,3.6 m-1.3,0 a1.3,1.3 0 1 0 2.6,0 a1.3,1.3 0 1 0 -2.6,0 M4.8,8.4 c4.7,1.3 9.7,1.3 14.4,0 M12,8.6 V13.6 M12,13.6 L9.2,19.6 M12,13.6 L14.8,19.6"/></svg></span><span class="ttl" data-i18n="install.t7"></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6,9 L12,15 L18,9"/></svg></summary>
+            <div class="body"><span data-i18n="install.step5"></span>
+            <!-- 켤 때 뜨는 '기기 전체 제어' 창을 미리 말한다(2026-10-15). 앱 · 도우미의 같은 자리와 같은 눈 그림 -->
+            <span class="note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5,12C4.8,7.6 8.2,5.5 12,5.5S19.2,7.6 21.5,12C19.2,16.4 15.8,18.5 12,18.5S4.8,16.4 2.5,12zM12,12m-2.9,0a2.9,2.9 0,1 1,5.8 0a2.9,2.9 0,1 1,-5.8 0"/></svg><span data-i18n="install.step5Note"></span></span></div>
+          </details></li>
+          <li><details class="step">
+            <summary><span class="n">8</span><span class="sico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12,3.6 a8.4,8.4 0 1 0 0,16.8 a8.4,8.4 0 1 0 0,-16.8 M8.3,12.2 L11,14.9 L15.9,9.4"/></svg></span><span class="ttl" data-i18n="install.t8"></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6,9 L12,15 L18,9"/></svg></summary>
+            <div class="body"><span data-i18n="install.step6"></span></div>
+          </details></li>
+        </ol>
+        <p class="hint" data-i18n="install.reviewNote"></p>
+      </div>
+    </section>
+
+    <section class="group" aria-labelledby="why">
+      <h2 id="why" data-i18n="why.title"></h2>
+      <div class="card">
+        <p data-i18n="why.body"></p>
+        <p data-i18n="why.outsidePlay"></p>
+      </div>
+    </section>
+
+    <section class="group" aria-labelledby="reads">
+      <h2 id="reads" data-i18n="reads.title"></h2>
+      <div class="tone">
+        <ul>
+          <li class="row"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5,12.5 L10,17 L19,7"/></svg>
+            <span data-i18n="reads.callScreen"></span></li>
+          <li class="row"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5,12.5 L10,17 L19,7"/></svg>
+            <span data-i18n="reads.name"></span></li>
+          <li class="row"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5,12.5 L10,17 L19,7"/></svg>
+            <span data-i18n="reads.audio"></span></li>
+          <li class="row"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5,12.5 L10,17 L19,7"/></svg>
+            <span data-i18n="reads.volume"></span></li>
+          <li class="row"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5,12.5 L10,17 L19,7"/></svg>
+            <span data-i18n="reads.timer"></span></li>
+          <li class="row"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5,12.5 L10,17 L19,7"/></svg>
+            <span data-i18n="reads.contacts"></span></li>
+        </ul>
+        <ul>
+          <li class="row no"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6,6 L18,18 M18,6 L6,18"/></svg>
+            <span data-i18n="reads.notRead"></span></li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="group" aria-labelledby="law">
+      <h2 id="law" data-i18n="law.title"></h2>
+      <div class="card">
+        <p data-i18n="law.body"></p>
+        <div class="actions">
+          <a class="btn ghost" href="/privacy/tencia" data-i18n="law.privacy"></a>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+</main>
+<!-- 받기 단추가 화면 밖일 때만 뜨는 아래 띠(2026-10-25). 글이 같아 사전을 새로 만들지 않는다(get.button) -->
+<div class="cta-bar" id="cta-bar" hidden>
+  <a class="btn primary" id="get-apk-bar" href="/helper/tencia-helper.apk" download data-i18n="get.button"></a>
+</div>
+<footer>
+  <div class="wrap">
+    <p><strong data-i18n="footer.company"></strong> · <span data-i18n="footer.rep"></span></p>
+    <dl>
+      <dt data-i18n="footer.bizNo"></dt><dd dir="ltr">696-11-02275</dd>
+      <dt data-i18n="footer.mailOrder"></dt><dd lang="ko" data-literal>제2026-인천연수구-2636호</dd>
+      <dt data-i18n="footer.address"></dt><dd data-i18n="footer.addressValue"></dd>
+      <dt data-i18n="footer.hosting"></dt><dd data-i18n="footer.hostingValue"></dd>
+      <dt data-i18n="footer.privacyOfficer"></dt><dd data-i18n="footer.privacyOfficerValue"></dd>
+      <dt data-i18n="footer.contact"></dt><dd><a href="mailto:info@regenntwrks.com" dir="ltr" data-literal>info@regenntwrks.com</a> · <span dir="ltr">010-3302-7003</span></dd>
+    </dl>
+    <p><a href="/privacy/tencia" data-i18n="footer.privacy"></a></p>
+  </div>
+</footer>
+<script>
+(function () {
+  // 사전이 준비된 언어. 새 언어는 i18n/<꼬리표>.json 을 만든 뒤 여기에 더한다(check-web-i18n 이 둘을 맞대 본다)
+  var READY = ['en', 'ko', 'ar', 'bn', 'cs', 'de', 'el', 'es', 'fa', 'fil', 'fr', 'he', 'hi', 'hu', 'id', 'it', 'ja', 'ms', 'nb', 'nl', 'pl', 'pt', 'ro', 'ru', 'sv', 'sw', 'th', 'tr', 'uk', 'ur', 'vi', 'zh', 'zh-TW'];
+  // 앱의 33개 언어(locales_config 와 같은 BCP-47). 이름은 그 언어로 적는다(메뉴에 그대로 나간다)
+  var LANGS = {
+    'en': 'English', 'ar': 'العربية', 'bn': 'বাংলা', 'cs': 'Čeština', 'de': 'Deutsch', 'el': 'Ελληνικά',
+    'es': 'Español', 'fa': 'فارسی', 'fil': 'Filipino', 'fr': 'Français', 'he': 'עברית', 'hi': 'हिन्दी',
+    'hu': 'Magyar', 'id': 'Bahasa Indonesia', 'it': 'Italiano', 'ja': '日本語', 'ko': '한국어', 'ms': 'Bahasa Melayu', 'nb': 'Norsk bokmål',
+    'nl': 'Nederlands', 'pl': 'Polski', 'pt': 'Português', 'ro': 'Română', 'ru': 'Русский', 'sv': 'Svenska', 'sw': 'Kiswahili',
+    'th': 'ไทย', 'tr': 'Türkçe', 'uk': 'Українська', 'ur': 'اردو', 'vi': 'Tiếng Việt', 'zh': '简体中文', 'zh-TW': '繁體中文'
+  };
+  var RTL = ['ar', 'fa', 'ur', 'he'];
+  var FALLBACK = 'en';
+  var SAVED = 'tencia.helper.lang';
+  // 안드로이드 폴더 이름에 남은 옛 꼬리표. 노르웨이어는 브라우저가 no · nn 으로도 보낸다(사전은 보크몰 nb 하나)
+  var LEGACY = { 'in': 'id', 'iw': 'he', 'tl': 'fil', 'ji': 'yi', 'no': 'nb', 'nn': 'nb' };
+
+  // 브라우저 꼬리표(zh-Hant-HK, pt-BR, iw …) → 우리 꼬리표. 모르는 언어면 null
+  function match(tag) {
+    if (!tag) return null;
+    var parts = String(tag).replace(/_/g, '-').toLowerCase().split('-');
+    var base = LEGACY[parts[0]] || parts[0];
+    var code = base;
+    if (base === 'zh') {
+      var hant = parts.indexOf('hant') >= 0 || parts.indexOf('tw') >= 0 || parts.indexOf('hk') >= 0 || parts.indexOf('mo') >= 0;
+      code = hant ? 'zh-TW' : 'zh';
+    }
+    return READY.indexOf(code) >= 0 ? code : null;
+  }
+
+  function readSaved() { try { return window.localStorage.getItem(SAVED); } catch (e) { return null; } }
+  function save(code) { try { window.localStorage.setItem(SAVED, code); } catch (e) { /* 기억하지 못해도 고른 언어로는 보인다 */ } }
+
+  function choose() {
+    var hl = null;
+    try { hl = new URLSearchParams(window.location.search).get('hl'); } catch (e) { hl = null; }
+    var asked = [hl, readSaved()].concat(navigator.languages || [], [navigator.language]);
+    for (var i = 0; i < asked.length; i++) { var c = match(asked[i]); if (c) return c; }
+    return FALLBACK;
+  }
+
+  // 사전 값 → 글. 꾸밈은 <b>…</b> 하나만 알아보고 나머지는 글자 그대로 둔다(innerHTML 을 쓰지 않는다)
+  function render(el, text) {
+    while (el.firstChild) el.removeChild(el.firstChild);
+    var bold = null;
+    String(text).split(/(<b>|<\/b>)/).forEach(function (piece) {
+      if (piece === '<b>') { bold = document.createElement('b'); el.appendChild(bold); return; }
+      if (piece === '</b>') { bold = null; return; }
+      if (piece) (bold || el).appendChild(document.createTextNode(piece));
+    });
+  }
+
+  function load(code) {
+    return fetch('/helper/i18n/' + code + '.json', { cache: 'no-cache' })
+      .then(function (r) { if (!r.ok) throw new Error('http ' + r.status); return r.json(); });
+  }
+
+  var fallbackDict = null;
+  function apply(code, dict) {
+    var root = document.documentElement;
+    var pick = function (key) {
+      if (dict && typeof dict[key] === 'string') return dict[key];
+      if (fallbackDict && typeof fallbackDict[key] === 'string') return fallbackDict[key];
+      return '';
+    };
+    root.lang = code;
+    root.dir = RTL.indexOf(code) >= 0 ? 'rtl' : 'ltr';
+    document.querySelectorAll('[data-i18n]').forEach(function (el) {
+      var key = el.getAttribute('data-i18n');
+      if (el.tagName === 'TITLE') { document.title = pick(key).replace(/<\/?b>/g, ''); return; }
+      render(el, pick(key));
+    });
+    document.querySelectorAll('[data-i18n-attr]').forEach(function (el) {
+      el.getAttribute('data-i18n-attr').split(';').forEach(function (pair) {
+        var at = pair.indexOf(':');
+        if (at > 0) el.setAttribute(pair.slice(0, at).trim(), pick(pair.slice(at + 1).trim()).replace(/<\/?b>/g, ''));
+      });
+    });
+    var menu = document.getElementById('lang');
+    if (menu) menu.value = code;
+    // 사전에 열쇠가 없으면 그 자리는 빈 채로 남는다 — 그림만 있는 줄이 서면 고장으로 보인다.
+    // 2026-10-25 실측: trust.crashReports 가 영어 사전에 없어 '받기 전에 알아 둘 것' 둘째 줄이 아이콘만 남았다.
+    // 빈 자리는 숨기고, 줄 전체가 비면 줄도 숨긴다(언어를 바꿔 채워지면 스스로 돌아온다 — data-empty 로만 되돌린다)
+    document.querySelectorAll('[data-i18n]').forEach(function (el) {
+      if (!el.textContent.trim()) { el.hidden = true; el.setAttribute('data-empty', ''); }
+      else if (el.hasAttribute('data-empty')) { el.hidden = false; el.removeAttribute('data-empty'); }
+    });
+    document.querySelectorAll('main li').forEach(function (li) {
+      if (!li.textContent.trim()) { li.hidden = true; li.setAttribute('data-empty', ''); }
+      else if (li.hasAttribute('data-empty')) { li.hidden = false; li.removeAttribute('data-empty'); }
+    });
+    root.classList.remove('i18n-pending');
+  }
+
+  function show(code, retried) {
+    var chain = code === FALLBACK ? load(FALLBACK).then(function (d) { fallbackDict = d; return d; })
+      : Promise.all([load(code), load(FALLBACK).catch(function () { return null; })])
+          .then(function (both) { fallbackDict = both[1]; return both[0]; });
+    return chain.then(function (dict) { apply(code, dict); }, function () {
+      if (code !== FALLBACK) return show(FALLBACK, retried);
+      if (!retried) return new Promise(function (ok) { setTimeout(ok, 1500); }).then(function () { return show(FALLBACK, true); });
+      // 사전을 끝내 못 읽었다. 받기 단추와 고정값만 남은 틀이라도 보이게 한다
+      document.documentElement.classList.remove('i18n-pending');
+    });
+  }
+
+  function buildMenu(current) {
+    var menu = document.getElementById('lang');
+    if (!menu) return;
+    READY.forEach(function (code) {
+      var opt = document.createElement('option');
+      opt.value = code;
+      opt.lang = code;
+      opt.textContent = LANGS[code] || code;
+      menu.appendChild(opt);
+    });
+    menu.value = current;
+    // 하나뿐이면 메뉴를 숨긴다(고를 것이 없다)
+    if (READY.length < 2) menu.parentNode.hidden = true;
+    menu.addEventListener('change', function () {
+      var code = menu.value;
+      save(code);
+      try {
+        var url = new URL(window.location.href);
+        url.searchParams.set('hl', code);
+        window.history.replaceState(null, '', url.toString());
+      } catch (e) { /* 주소를 못 바꿔도 화면은 바뀐다 */ }
+      show(code, false);
+    });
+  }
+
+  var first = choose();
+  // 고른 언어를 사전을 받기 전에 먼저 알린다. 예전에는 사전이 온 뒤에야 lang 을 바꿔, 크롬이 그 사이 lang="en" 을 보고 한국어 화면에
+  // '영어 페이지를 번역할까요?'를 띄웠다(2026-10-07 에뮬레이터). 지원하지 않는 언어의 사람에게는 en 이 남아 크롬 번역이 그대로 돕는다
+  document.documentElement.lang = first;
+  document.documentElement.dir = RTL.indexOf(first) >= 0 ? 'rtl' : 'ltr';
+  buildMenu(first);
+  show(first, false);
+})();
+
+// 받기를 누르면 다음 할 일을 단추 바로 아래에 보이고 설치 순서로 데려간다. 브라우저는 그 위에 '유해한 파일' 창을 띄우고,
+// 다 받으면 '열기' 띠를 몇 초만 보인다 — 처음 쓰는 사람이 둘 다 놓쳤다(2026-10-07 에뮬레이터). 받기 자체는 막지 않는다
+// 2026-10-30: 아래 띠의 단추(get-apk-bar)에도 건다. 첫 화면에는 띠만 보여 대부분 그것을 누르는데, 본 단추에만 걸려 있어 다음 할 일을 아무도 말하지 않았다.
+// 받기를 누르면 받기 · 파일 열기 · Play 프로텍트 세 단계를 펼친다(접혀 있어 막힌 사람이 그 답을 못 봤다). 받은 APK 를 열고 막힌 뒤 이 페이지로 돌아오면
+// Play 프로텍트 단계를 보인다. 받은 주소 702 가운데 도우미까지 간 설치가 약 6% 라 가장 많이 멈추는 자리다
+(function () {
+  var buttons = [document.getElementById('get-apk'), document.getElementById('get-apk-bar')];
+  var after = document.getElementById('after-get');
+  var steps = document.getElementById('step-get');
+  if (!buttons[0] || !after) return;
+  var details = Array.prototype.slice.call(document.querySelectorAll('ol.steps details.step'));
+  var protect = details[2];
+  var waiting = false;
+  function bring(el, ms) {
+    if (el && el.scrollIntoView) setTimeout(function () { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, ms);
+  }
+  buttons.forEach(function (b) {
+    if (!b) return;
+    b.addEventListener('click', function () {
+      after.hidden = false;
+      details.slice(0, 3).forEach(function (d) { d.open = true; });
+      waiting = true;
+      bring(steps, 1200);
+    });
+  });
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState !== 'visible' || !waiting) return;
+    waiting = false;
+    bring(protect, 300);
+  });
+})();
+
+// '안드로이드 폰에서 이 페이지를 열고 아래 단추를 누르세요'는 컴퓨터로 연 사람에게 하는 말이다. 앱의 '텐시아 도우미 받기'로 폰에서 열면
+// 이미 그 자리라, 받기 단추 바로 위의 읽을거리만 늘렸다(2026-10-08 에뮬레이터 새로 깔기 점검). 안드로이드에서는 숨긴다
+(function () {
+  var intro = document.getElementById('get-intro');
+  if (intro && /Android/i.test(navigator.userAgent || '')) intro.hidden = true;
+})();
+
+// 삼성 폰이면 Galaxy Store 칸을 맨 위에 보이고 APK 단추는 한 단 낮춘다(2026-10-12). 스토어 판이 심사를 통과해 공개된 나라에서만:
+// 웹은 SIM 을 못 읽어 나라를 시간대로 가른다(리뷰 M1, 앱은 HelperLink.GALAXY_STORE_COUNTRIES). 삼성 폰은 모델 이름으로만 가른다(리뷰 L6):
+// 사용자 에이전트의 기기 칸에 모델이 있으면 그것으로, 크롬처럼 모델을 지웠으면('K') 클라이언트 힌트의 model 로. 못 가르면 지금처럼 APK 만
+(function () {
+  // Galaxy Store 판이 공개된 나라의 시간대. 빈 목록이면 꺼짐(지금). 앱의 HelperLink.GALAXY_STORE_COUNTRIES 와 같은 나라로 함께 바꾼다.
+  // 예: KR 은 'Asia/Seoul', VN 은 'Asia/Ho_Chi_Minh' 와 옛 이름 'Asia/Saigon'
+  var GALAXY_TIME_ZONES = [];
+  // Galaxy Store 에 공개된 도우미 판(versionCode, 0 이면 없음). 앱의 HelperLink.GALAXY_STORE_HELPER_CODE 와 함께 올린다.
+  // 앱은 이 페이지를 열 때 그 자리에 필요한 판을 ?need= 로 싣는다. 스토어 판이 그보다 낮아 앱이 웹으로 보냈으면 여기서도 Galaxy 칸을 세우지 않는다
+  // (세우면 옛 판을 깔고 '판 낮음'으로 다시 돌아오는 고리가 된다, 2026-10-12 리뷰)
+  var GALAXY_HELPER_CODE = 0;
+  var card = document.getElementById('galaxy');
+  var apk = document.getElementById('get-apk');
+  if (!GALAXY_TIME_ZONES.length || !card || GALAXY_HELPER_CODE < 1) return;
+  var need = 0;
+  try { need = parseInt(new URLSearchParams(location.search).get('need') || '0', 10) || 0; } catch (e) {}
+  if (need > GALAXY_HELPER_CODE) return;
+  var zone = '';
+  try { zone = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) {}
+  if (GALAXY_TIME_ZONES.indexOf(zone) < 0) return;
+  // 삼성 모델 이름: SM-(전 세계) · SC-(일본 docomo) · SCG · SCV(일본 au). 삼성 인터넷은 기기 칸의 모델 앞에 'SAMSUNG ' 을 붙인다
+  var galaxyModel = /^(?:SAMSUNG[\s-]+)?(?:SM-[A-Z0-9]|SC-[0-9]|SCG[0-9]|SCV[0-9])/i;
+  function show() {
+    card.hidden = false;
+    if (apk) apk.className = 'btn ghost';
+  }
+  // 기기 칸 '(Linux; Android 14; SM-S918N)' 의 조각마다 본다. 'SamsungBrowser' 이름만으로는 띄우지 않는다: 픽셀 폰에 깐 삼성 인터넷도 그 이름을 단다
+  var ua = navigator.userAgent || '';
+  var device = /\(([^)]*)\)/.exec(ua);
+  var parts = device ? device[1].split(';') : [];
+  for (var i = 0; i < parts.length; i++) {
+    if (galaxyModel.test(parts[i].replace(/^\s+/, ''))) { show(); return; }
+  }
+  var data = navigator.userAgentData;
+  if (data && data.getHighEntropyValues) {
+    data.getHighEntropyValues(['model']).then(function (v) {
+      if (v && v.model && galaxyModel.test(v.model)) show();
+    }).catch(function () {});
+  }
+})();
+
+// 판·크기·해시는 배포 때 만든 /helper/latest.json 에서 읽는다. 실패하면 '-' 그대로 둔다(단추는 돈다).
+fetch('/helper/latest.json', { cache: 'no-store' })
+  .then(function (r) { return r.ok ? r.json() : null; })
+  .then(function (j) {
+    if (!j) return;
+    var mb = (j.size / 1048576).toFixed(1) + ' MB';
+    var put = function (k, v) { document.querySelectorAll('[data-fact="' + k + '"]').forEach(function (el) { el.textContent = v; }); };
+    put('version', j.versionName + ' (' + j.versionCode + ')');
+    put('size', mb);
+    put('sha256', j.sha256);
+  })
+  .catch(function () {});
+
+// 받은 횟수를 한 방문에 한 번으로 세기 위한 무작위 값(2026-10-24). 받기 단추를 처음 누를 때 붙이고, 그 방문에서 다시 눌러도 같은 값이라
+// 다시 받기(Play 프로텍트가 막아 다시 누르는 일)는 한 번으로 센다. 서버는 이 값과 날짜만 7일 기억하고 사람을 알아볼 수 있는 것은 남기지 않는다.
+// 아래 띠의 단추도 같은 값을 쓴다(같은 방문이므로 한 번으로 세야 한다).
+(function () {
+  var buttons = [document.getElementById('get-apk'), document.getElementById('get-apk-bar')];
+  var a = buttons[0];
+  if (!a || !window.crypto || !crypto.randomUUID) return;
+  buttons.forEach(function (b) {
+    if (!b) return;
+    b.addEventListener('click', function () {
+      try {
+        var u = new URL(a.href, location.href);
+        if (!u.searchParams.get('dn')) u.searchParams.set('dn', crypto.randomUUID());
+        a.href = u.pathname + u.search;
+        var v = new URL(a.href, location.href);
+        b.href = v.pathname + v.search;
+      } catch (e) {}
+    });
+  });
+})();
+
+// 받기 단추가 화면 밖으로 나가면 아래 띠를 세운다(2026-10-25). 본 단추가 보이면 띠는 숨긴다.
+// IntersectionObserver 가 없는 브라우저(아주 옛 것)에서는 띠 없이 예전 그대로 둔다 — 내려받기는 본 단추로 된다
+(function () {
+  var target = document.getElementById('get-apk');
+  var bar = document.getElementById('cta-bar');
+  if (!target || !bar || !('IntersectionObserver' in window)) return;
+  var io = new IntersectionObserver(function (entries) {
+    var seen = entries[0] && entries[0].isIntersecting;
+    bar.hidden = !!seen;
+    document.body.classList.toggle('cta-open', !seen);
+  }, { threshold: 0.6 });
+  io.observe(target);
+})();
+</script>
+</body>
+</html>

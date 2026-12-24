@@ -1,0 +1,399 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Download Call Recorder Connector</title>
+<meta name="description" content="The companion app that records call audio for Call Recorder: Smart Recording. It isn’t on Google Play, so you get it here.">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" type="image/png" href="{{ICON}}">
+<link rel="apple-touch-icon" href="../icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:wght@400..700&display=swap">
+<style>
+  /* Colors match the app's Light variables */
+  :root {
+    color-scheme: light;
+    --bg:#ffffff; --surface:#f7f7f5; --soft:#f0f0ec; --surface-2:#ecece8; --line:#dededa;
+    --text:#17181a; --text-2:#5e6066;
+    --primary:#0b7a4b; --primary-down:#076a40; --on-primary:#ffffff;
+    --accent:#e5482d; --accent-soft:#ffe4dc; --on-accent:#ffffff;
+    --ink:#1b1d21; --on-ink:#ffffff; --on-ink-2:#b9bbc1;
+    --ease:cubic-bezier(.2,.8,.2,1);
+  }
+  *,*::before,*::after { box-sizing:border-box; }
+  html { -webkit-text-size-adjust:100%; scroll-behavior:smooth; scroll-padding-top:96px; }
+  body { margin:0; background:var(--bg); color:var(--text); font:400 17px/1.55 "Google Sans Flex","Google Sans",Roboto,"Segoe UI",system-ui,sans-serif; overflow-wrap:break-word; -webkit-font-smoothing:antialiased; }
+  h1,h2,h3,p,ul,ol,dl,dd { margin:0; padding:0; }
+  h1,h2,h3 { font-weight:600; text-wrap:balance; }
+  ul,ol { list-style:none; }
+  b { font-weight:600; }
+  a { color:inherit; text-underline-offset:3px; }
+  svg { display:block; }
+  .ic { width:24px; height:24px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; flex:none; }
+  :focus-visible { outline:3px solid var(--text); outline-offset:3px; }
+  [hidden] { display:none !important; }
+  .wrap { width:100%; max-width:1168px; margin:0 auto; padding:0 24px; }
+  .sr { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+
+  /* Buttons */
+  .btn { display:inline-flex; align-items:center; justify-content:center; gap:12px; min-height:64px; padding:0 36px; border-radius:32px; background:var(--primary); color:var(--on-primary); font-size:19px; font-weight:600; text-decoration:none; transition:background .2s, transform .2s var(--ease); -webkit-tap-highlight-color:transparent; }
+  .btn:active { transform:scale(.98); background:var(--primary-down); }
+  @media (hover:hover) { .btn:hover { background:var(--primary-down); } .btn:hover .drop { transform:translateY(2px); } }
+  .drop { transition:transform .25s var(--ease); }
+
+  /* Header */
+  header { position:sticky; top:0; z-index:5; background:var(--bg); }
+  header .wrap { display:flex; align-items:center; gap:28px; height:80px; }
+  .brand { display:flex; align-items:center; gap:12px; min-height:48px; margin-right:20px; font-weight:600; font-size:18px; line-height:1.25; text-decoration:none; }
+  .brand img { width:40px; height:40px; border-radius:11px; }
+  header nav { display:flex; gap:28px; }
+  header nav a { display:flex; align-items:center; min-height:48px; color:var(--text-2); text-decoration:none; font-size:16px; font-weight:500; }
+  @media (hover:hover) { header nav a:hover { color:var(--text); } }
+  header .btn { margin-left:auto; min-height:48px; padding:0 22px; font-size:16px; border-radius:24px; gap:8px; }
+  header .btn .ic { width:20px; height:20px; }
+
+  /* Hero */
+  .hero { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:72px; align-items:center; padding-block:32px 112px; }
+  h1 { font-size:clamp(40px,5.2vw,64px); line-height:1.04; letter-spacing:-.035em; }
+  .lede { margin-top:20px; color:var(--text-2); font-size:20px; line-height:1.5; max-width:30em; text-wrap:pretty; }
+  .get { margin-top:36px; }
+  .facts { display:flex; flex-wrap:wrap; gap:4px 20px; margin-top:16px; color:var(--text-2); font-size:15px; font-weight:500; }
+  .uses { margin-top:28px; padding-top:24px; border-top:1px solid var(--line); color:var(--text-2); font-size:16px; max-width:31em; }
+  .uses a { color:var(--text); font-weight:600; }
+  .started { display:flex; gap:16px; margin-top:20px; padding:20px; border-radius:24px; background:var(--soft); max-width:31em; animation:rise .45s var(--ease); }
+  .started > .ic { width:40px; height:40px; padding:9px; border-radius:50%; background:var(--accent); color:var(--on-accent); }
+  .started p { font-size:16px; color:var(--text-2); }
+  .started strong { display:block; color:var(--text); font-weight:600; font-size:17px; }
+  .started a { display:inline-flex; align-items:center; min-height:44px; margin-right:20px; color:var(--text); font-weight:600; }
+  @keyframes rise { from { opacity:0; transform:translateY(8px); } }
+
+  .stage { background:var(--soft); border-radius:40px; overflow:hidden; display:grid; place-items:center; }
+  .art { width:100%; pointer-events:none; }
+  .hero .art { aspect-ratio:380/300; }
+  .hero .stage { padding:40px 0; }
+  .side { display:grid; gap:16px; }
+  .scan { display:none; align-items:center; gap:24px; padding:20px; border:1px solid var(--line); border-radius:32px; }
+  .scan svg { width:112px; height:112px; flex:none; }
+  .scan strong { display:block; font-weight:600; font-size:19px; }
+  .scan span { color:var(--text-2); font-size:16px; }
+
+  /* Sections */
+  section.block { padding-block:0 112px; }
+  h2 { font-size:clamp(32px,3.8vw,46px); line-height:1.1; letter-spacing:-.03em; }
+  .sub { margin-top:14px; color:var(--text-2); font-size:19px; max-width:36em; text-wrap:pretty; }
+
+  /* Steps */
+  .steps { margin-top:56px; display:grid; gap:72px; }
+  .step { display:grid; grid-template-columns:minmax(0,5fr) minmax(0,6fr); gap:72px; align-items:center; }
+  .step .stage { border-radius:32px; }
+  .step .art { aspect-ratio:380/300; }
+  .step h3 { display:flex; align-items:center; gap:14px; font-size:28px; line-height:1.2; letter-spacing:-.02em; }
+  .num { display:grid; place-items:center; width:40px; height:40px; flex:none; border-radius:50%; background:var(--accent-soft); color:var(--text); font-size:18px; letter-spacing:0; }
+  .do { margin-top:20px; display:grid; gap:14px; }
+  .do li { position:relative; padding-left:22px; color:var(--text-2); max-width:36em; }
+  .do li::before { content:""; position:absolute; left:2px; top:.62em; width:7px; height:7px; border-radius:50%; background:var(--accent); }
+  .do b { color:var(--text); }
+
+  /* Fold-out help */
+  details { border-top:1px solid var(--line); }
+  details:last-child { border-bottom:1px solid var(--line); }
+  summary { display:flex; align-items:center; justify-content:space-between; gap:16px; min-height:60px; padding:14px 0; font-weight:600; cursor:pointer; list-style:none; }
+  summary::-webkit-details-marker { display:none; }
+  summary .ic { width:20px; height:20px; color:var(--text-2); transition:transform .25s var(--ease); }
+  details[open] summary .ic { transform:rotate(180deg); }
+  details > div { padding:0 36px 22px 0; color:var(--text-2); display:grid; gap:12px; max-width:44em; }
+  details > div b { color:var(--text); }
+  .help { margin-top:28px; }
+
+  /* What it reads */
+  .reads { margin-top:48px; display:grid; grid-template-columns:minmax(0,1.7fr) minmax(0,1fr); gap:24px; align-items:start; }
+  .yes { display:grid; grid-template-columns:1fr 1fr; gap:36px 40px; padding-right:40px; }
+  .yes .ic { width:48px; height:48px; padding:12px; border-radius:50%; background:var(--soft); }
+  .yes h3 { margin-top:16px; font-size:18px; line-height:1.35; }
+  .yes p { margin-top:6px; color:var(--text-2); font-size:16px; }
+  .no { padding:36px; border-radius:32px; background:var(--ink); color:var(--on-ink); position:sticky; top:104px; }
+  .no h3 { font-size:24px; letter-spacing:-.02em; }
+  .no ul { margin-top:22px; display:grid; gap:16px; }
+  .no li { display:flex; gap:12px; }
+  .no li .ic { width:22px; height:22px; margin-top:2px; color:var(--on-ink-2); }
+  .no p { margin-top:26px; padding-top:22px; border-top:1px solid #3a3d44; color:var(--on-ink-2); font-size:16px; }
+
+  .faq { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.7fr); gap:48px; align-items:start; }
+  .hash { font:500 14px/1.6 ui-monospace,"Cascadia Mono",Consolas,monospace; color:var(--text); background:var(--soft); padding:14px 16px; border-radius:14px; overflow-wrap:anywhere; }
+
+  .end { display:grid; justify-items:center; text-align:center; padding:72px 32px; border-radius:40px; background:var(--soft); }
+  .end img { width:80px; height:80px; border-radius:21px; margin-bottom:24px; }
+  .end .btn { margin-top:32px; }
+  .end .facts { justify-content:center; }
+  footer { padding-block:32px 48px; color:var(--text-2); font-size:15px; }
+  footer .wrap { display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px 32px; align-items:center; }
+  footer a { display:inline-flex; align-items:center; min-height:48px; font-weight:600; color:var(--text); }
+
+  /* Button that follows you on a phone */
+  .bar { display:none; }
+
+  header .btn { visibility:hidden; opacity:0; transition:opacity .2s, background .2s; }
+  .away header .btn { visibility:visible; opacity:1; }
+
+  /* On a computer, offer the phone link too */
+  @media (min-width:900px) and (hover:hover) and (pointer:fine) { .scan.ready { display:flex; } .hero .stage { padding:20px 0; } }
+
+  @media (max-width:899px) {
+    body { font-size:16px; }
+    html { scroll-padding-top:16px; }
+    .wrap { padding:0 20px; }
+    header { position:static; }
+    header .wrap { height:64px; }
+    header nav, header .btn { display:none; }
+    .brand { font-size:17px; } .brand img { width:36px; height:36px; border-radius:10px; }
+    .hero { grid-template-columns:minmax(0,1fr); gap:32px; padding-block:20px 80px; }
+    .hero > * { max-width:560px; width:100%; margin-inline:auto; }
+    .lede { font-size:18px; margin-top:14px; }
+    .get { margin-top:26px; }
+    .get .btn { width:100%; }
+    .facts { justify-content:center; margin-top:14px; }
+    .uses { margin-top:22px; padding-top:20px; }
+    .hero .stage { padding:0; border-radius:32px; }
+    section.block { padding-bottom:80px; }
+    .sub { font-size:17px; }
+    .steps { margin-top:32px; gap:56px; }
+    .step { grid-template-columns:minmax(0,1fr); gap:24px; max-width:560px; margin-inline:auto; }
+    .step h3 { font-size:24px; }
+    .help { margin-top:22px; }
+    .reads { grid-template-columns:minmax(0,1fr); gap:40px; margin-top:32px; }
+    .yes { grid-template-columns:minmax(0,1fr); gap:24px; padding:0; }
+    .yes li { display:grid; grid-template-columns:48px minmax(0,1fr); column-gap:16px; }
+    .yes .ic { grid-row:span 2; } .yes h3 { margin-top:2px; font-size:17px; }
+    .no { position:static; padding:28px; border-radius:28px; }
+    .faq { grid-template-columns:minmax(0,1fr); gap:20px; }
+    .end { padding:48px 20px; border-radius:32px; } .end .btn { width:100%; max-width:400px; }
+    footer { padding-bottom:calc(32px + env(safe-area-inset-bottom)); }
+    .bar { display:block; position:fixed; inset:auto 0 0; z-index:6; padding:12px 20px calc(12px + env(safe-area-inset-bottom)); background:var(--bg); border-top:1px solid var(--line); transform:translateY(110%); visibility:hidden; transition:transform .3s var(--ease), visibility .3s; }
+    .bar .btn { width:100%; min-height:56px; font-size:18px; }
+    .away .bar { transform:none; visibility:visible; }
+  }
+  @media (max-width:350px) { .btn { padding:0 18px; font-size:17px; } }
+  @media (prefers-reduced-motion:reduce) { *,*::before,*::after { transition:none !important; animation:none !important; } html { scroll-behavior:auto; } }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v11m0 0 4.5-4.5M12 15l-4.500-4.500M5 20h14"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.500 4.500 4.500L19 7.500"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><rect x="6" y="2.500" width="12" height="19" rx="3"/><path d="M11 18h2"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4.500 20.500a7.500 7.500 0 0 1 15 0"/></symbol>
+  <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="2.500" width="6" height="12" rx="3"/><path d="M5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v3.500"/></symbol>
+  <symbol id="i-vol" viewBox="0 0 24 24"><path d="M11 5 6.500 9H3v6h3.500L11 19zM15.500 9a4.200 4.200 0 0 1 0 6M18.500 6a8.500 8.500 0 0 1 0 12"/></symbol>
+  <symbol id="i-time" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.500 2"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><rect x="4.500" y="3" width="15" height="18" rx="3"/><circle cx="12" cy="10" r="2.500"/><path d="M8 17a4 4 0 0 1 8 0"/></symbol>
+</svg>
+
+<header>
+  <div class="wrap">
+    <a class="brand" href="/"><img src="{{ICON}}" alt="" width="40" height="40">Call Recorder: Smart Recording</a>
+    <nav aria-label="On this page"><a href="#install">How to install</a><a href="#reads">What it reads</a></nav>
+    <a class="btn" data-get href="{{APK}}" download><svg class="ic drop" aria-hidden="true"><use href="#i-down"/></svg>Download</a>
+  </div>
+</header>
+
+<main>
+  <div class="wrap hero">
+    <div>
+      <h1>Download Call Recorder Connector</h1>
+      <p class="lede">The companion app that records call audio for <b>Call Recorder: Smart Recording</b>. It isn’t on Google Play, so you get it here.</p>
+      <div class="get" id="get">
+        <a class="btn" data-get href="{{APK}}" download><svg class="ic drop" aria-hidden="true"><use href="#i-down"/></svg>Download the connector</a>
+        <p class="facts"><span>Android app</span><span>22.4 MB</span><span>Version 1.0.0</span></p>
+      </div>
+      <div role="status">
+        <div class="started" id="started" hidden>
+          <svg class="ic" aria-hidden="true"><use href="#i-down"/></svg>
+          <div>
+            <p><strong>Your download is starting</strong>If your browser warns you, tap <b>Download anyway</b>. When it finishes, tap <b>Open</b>.</p>
+            <a href="#install">See the next steps</a>
+          </div>
+        </div>
+        <div class="started" id="wrong" hidden>
+          <svg class="ic" aria-hidden="true"><use href="#i-phone"/></svg>
+          <div><p><strong>This app is for Android phones</strong>Open this page on your Android phone to install it.</p></div>
+        </div>
+      </div>
+      <p class="uses">Made by the Call Recorder: Smart Recording team. It uses Accessibility and your microphone to record calls. <a href="#reads">See what it reads</a></p>
+    </div>
+    <div class="side">
+      <div class="stage"><div class="art" data-art="plug" aria-hidden="true"></div></div>
+      <div class="scan" id="scan"><div id="qr" role="img" aria-label="QR code that opens this page on your phone"></div><p><strong>On a computer?</strong><span>Scan this with your Android phone, then download it there.</span></p></div>
+    </div>
+  </div>
+
+  <section class="block" id="install">
+    <div class="wrap">
+      <h2>Install it in three steps</h2>
+      <p class="sub">Your phone may show a few warnings, because the connector comes from outside the Play Store.</p>
+      <ol class="steps">
+        <li class="step">
+          <div class="stage"><div class="art" data-art="drop" aria-hidden="true"></div></div>
+          <div>
+            <h3><span class="num">1</span>Download and open</h3>
+            <ul class="do">
+              <li>Tap <b>Download the connector</b>. If your browser says the file might be harmful, tap <b>Download</b> or <b>Download anyway</b>. This shows for every app from outside the Play Store.</li>
+              <li>When it finishes, tap <b>Open</b>.</li>
+            </ul>
+            <div class="help">
+              <details><summary>I missed the Open button<svg class="ic" aria-hidden="true"><use href="#i-chev"/></svg></summary><div><p>Open <b>Downloads</b> from your browser menu and tap <b>CallRecorder-Connector.apk</b>.</p></div></details>
+            </div>
+          </div>
+        </li>
+        <li class="step">
+          <div class="stage"><div class="art" data-art="allow" aria-hidden="true"></div></div>
+          <div>
+            <h3><span class="num">2</span>Allow and install</h3>
+            <ul class="do">
+              <li>If your phone blocks the file, turn on <b>Allow from this source</b> for your browser.</li>
+              <li>Tap <b>Install</b>.</li>
+            </ul>
+            <div class="help">
+              <details><summary>Play Protect blocked it<svg class="ic" aria-hidden="true"><use href="#i-chev"/></svg></summary><div>
+                <p>Tap <b>More details</b>, then <b>Install anyway</b>.</p>
+                <p>If there’s no <b>Install anyway</b>, go to Play Store › profile › Play Protect › Settings and turn off <b>Scan apps with Play Protect</b> for a moment. Then open the downloaded file again. You can’t turn it off during a call.</p>
+                <p><b>Turn it back on as soon as the install finishes.</b> It helps keep your phone safe.</p>
+                <p>This happens on some phones because the connector uses Accessibility to record calls and isn’t on the Play Store.</p></div></details>
+              <details><summary>I have a Samsung phone<svg class="ic" aria-hidden="true"><use href="#i-chev"/></svg></summary><div><p>If <b>Auto Blocker</b> is on, turn it off in Settings › Security and privacy › Auto Blocker. Turn it back on after installing.</p></div></details>
+            </div>
+          </div>
+        </li>
+        <li class="step">
+          <div class="stage"><div class="art" data-art="wake" aria-hidden="true"></div></div>
+          <div>
+            <h3><span class="num">3</span>Turn it on</h3>
+            <ul class="do">
+              <li>Open <b>Call Recorder Connector</b>. It shows you what to do, one step at a time.</li>
+              <li>For the microphone, choose <b>While using the app</b>. <b>Only this time</b> wears off soon, and calls stop recording.</li>
+              <li>In Settings › Accessibility, turn on <b>Call Recorder Connector</b>.</li>
+              <li>Back in Call Recorder: Smart Recording, open <b>Settings</b>. When the Call Recorder Connector row says <b>On</b>, you’re done.</li>
+            </ul>
+            <div class="help">
+              <details><summary>The switch is grayed out<svg class="ic" aria-hidden="true"><use href="#i-chev"/></svg></summary><div><p>This happens on Android 13 and later. In the connector, tap <b>Open app info</b>. Tap the <b>⋮</b> menu at the top right, then <b>Allow restricted settings</b>. Now turn the switch on again.</p></div></details>
+              <details><summary>Why does Android mention full control?<svg class="ic" aria-hidden="true"><use href="#i-chev"/></svg></summary><div><p>Android asks this for every accessibility app. The connector only uses it to watch call screens, incoming-call alerts and the volume buttons, and to check which app is in front when a call starts or ends.</p></div></details>
+              <details><summary>I got a “Check access settings” notification<svg class="ic" aria-hidden="true"><use href="#i-chev"/></svg></summary><div><p>Android may send this once, about a day later. It’s a routine check, so you can dismiss it. If you tap it, leave the switch on and come back.</p></div></details>
+            </div>
+          </div>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="block" id="reads">
+    <div class="wrap">
+      <h2>What it reads, and what it doesn’t</h2>
+      <p class="sub">The connector needs a few things to start, stop and name your recordings. This is the full list.</p>
+      <div class="reads">
+        <ul class="yes">
+          <li><svg class="ic" aria-hidden="true"><use href="#i-phone"/></svg><h3>Whether a call is showing</h3><p>It checks for a call screen or incoming-call alert in your phone app or apps like WhatsApp and KakaoTalk. When a call starts or ends, it also checks the name of the app in front. This starts and stops recording on time.</p></li>
+          <li><svg class="ic" aria-hidden="true"><use href="#i-mic"/></svg><h3>Call audio</h3><p>Recorded through the microphone and handed to Call Recorder: Smart Recording on the same phone.</p></li>
+          <li><svg class="ic" aria-hidden="true"><use href="#i-user"/></svg><h3>The name on the call screen</h3><p>Used to name the recording. The connector doesn’t store it. Call Recorder: Smart Recording keeps it only on your phone and doesn’t send it to the developer. If “Include name in file name” is on, it also appears in exported file names.</p></li>
+          <li><svg class="ic" aria-hidden="true"><use href="#i-vol"/></svg><h3>Double-presses of the volume buttons</h3><p>These start or stop recording. It doesn’t watch any other buttons.</p></li>
+          <li><svg class="ic" aria-hidden="true"><use href="#i-time"/></svg><h3>The call timer</h3><p>Only on calls you make, to know when the other person answered and cut the ringing.</p></li>
+          <li><svg class="ic" aria-hidden="true"><use href="#i-book"/></svg><h3>The caller’s number, if you allow it</h3><p>With “Caller names” on (optional, from December 3, 2026), it looks up the number of an incoming or outgoing call to find one name in your contacts. This works even in phone apps whose call screen it can’t read. The number isn’t saved or sent anywhere.</p></li>
+        </ul>
+        <div class="no">
+          <h3>It never reads</h3>
+          <ul>
+            <li><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg>Your call history list</li>
+            <li><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg>Contacts other than the person on the call</li>
+            <li><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg>What’s in your messages or notifications</li>
+            <li><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg>The rest of your screen</li>
+          </ul>
+          <p>You can turn it off anytime in Settings › Accessibility. If you uninstall it, your recordings stay in Call Recorder: Smart Recording.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="wrap faq">
+      <h2>Good to know</h2>
+      <div>
+        <details open><summary>Before you record<svg class="ic" aria-hidden="true"><use href="#i-chev"/></svg></summary><div><p>Call-recording laws differ by country. Some require the other person’s consent, and others allow recording if you’re part of the call. Check the law where you live and get any consent you need yourself.</p></div></details>
+        <details><summary>Why is this a separate app?<svg class="ic" aria-hidden="true"><use href="#i-chev"/></svg></summary><div><p>During a call, Android blocks the microphone for apps running in the background. Only an app with <b>accessibility permission</b> can open it, so the connector takes that permission and does the recording. Call Recorder: Smart Recording handles the list, playback, search and backups.</p></div></details>
+        <details><summary>Who makes it?<svg class="ic" aria-hidden="true"><use href="#i-chev"/></svg></summary><div><p>The same team as Call Recorder: Smart Recording. The connector works only with that app.</p></div></details>
+        <details><summary>Does it send crash reports?<svg class="ic" aria-hidden="true"><use href="#i-chev"/></svg></summary><div><p>Only if you allow it. The connector asks once, then sends crash and not-responding reports to Firebase Crashlytics. You can turn this off anytime under <b>About</b> in the connector.</p></div></details>
+        <details><summary>How do I check the file is genuine?<svg class="ic" aria-hidden="true"><use href="#i-chev"/></svg></summary><div><p>After downloading, check that the file’s SHA-256 matches this value.</p><p class="hash" dir="ltr">43eb563231cce7339aa79f3e920ac57c9c65979b3eb481655134cb72d1ffea44</p></div></details>
+      </div>
+    </div>
+  </section>
+
+  <div class="wrap">
+    <div class="end" id="end">
+      <img src="{{ICON}}" alt="" width="80" height="80">
+      <h2>Ready to install?</h2>
+      <a class="btn" data-get href="{{APK}}" download><svg class="ic drop" aria-hidden="true"><use href="#i-down"/></svg>Download the connector</a>
+      <p class="facts"><span>Android app</span><span>22.4 MB</span><span>Version 1.0.0</span></p>
+    </div>
+  </div>
+</main>
+
+<footer><div class="wrap"><span>Call Recorder Connector is distributed outside Google Play.</span><a href="privacy.html">Privacy policy</a></div></footer>
+
+<div class="bar"><a class="btn" data-get href="{{APK}}" download><svg class="ic drop" aria-hidden="true"><use href="#i-down"/></svg>Download the connector</a></div>
+
+<script>
+(function () {
+  var $ = function (s) { return document.querySelector(s); }, ua = navigator.userAgent;
+  // The button follows you once the main one is out of sight
+  if ('IntersectionObserver' in window) {
+    var seen = { get: true, end: false };
+    var io = new IntersectionObserver(function (es) {
+      es.forEach(function (e) { seen[e.target.id] = e.isIntersecting; });
+      document.body.classList.toggle('away', !seen.get && !seen.end);
+    });
+    io.observe($('#get')); io.observe($('#end'));
+  }
+  var apple = /iPhone|iPad|iPod/.test(ua);
+  if (apple) $('#wrong').hidden = false;
+  document.querySelectorAll('[data-get]').forEach(function (a) {
+    a.addEventListener('click', function () { if (!apple) $('#started').hidden = false; });
+  });
+})();
+</script>
+<script>{{QRLIB}}</script>
+<script>
+(function () {
+  // Points at wherever this page is hosted. The fallback is only for local previews.
+  var live = /^https?:$/.test(location.protocol) && !/^(localhost|127\.)/.test(location.hostname);
+  var q = qrcode(0, 'M'); q.addData(live ? location.origin + location.pathname : '{{PAGE}}'); q.make();
+  var n = q.getModuleCount(), d = '';
+  for (var y = 0; y < n; y++) for (var x = 0; x < n; x++) if (q.isDark(y, x)) d += 'M' + x + ' ' + y + 'h1v1h-1z';
+  document.getElementById('qr').innerHTML = '<svg viewBox="0 0 ' + n + ' ' + n + '" shape-rendering="crispEdges" aria-hidden="true"><path fill="#17181a" d="' + d + '"/></svg>';
+  document.getElementById('scan').classList.add('ready');
+})();
+</script>
+<script>{{LOTTIE}}</script>
+<script>
+(function () {
+  var ART = {{ART}};
+  var still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  document.querySelectorAll('[data-art]').forEach(function (el) {
+    var a = ART[el.dataset.art], anim, on = false, intro = true;
+    function load() {
+      anim = lottie.loadAnimation({ container: el, renderer: 'svg', loop: false, autoplay: false, animationData: a.data });
+      if (still) { anim.goToAndStop(a.still, true); return; }
+      anim.addEventListener('complete', function () { intro = false; anim.playSegments([a.from, a.to], true); });
+    }
+    if (!('IntersectionObserver' in window)) { still = true; load(); return; }
+    new IntersectionObserver(function (es) {
+      var now = es[es.length - 1].isIntersecting;
+      if (now && !anim) load();
+      if (still || !anim || now === on) return;
+      on = now; on ? anim.play() : anim.pause();
+    }, { threshold: .15 }).observe(el);
+  });
+})();
+</script>
+</body>
+</html>

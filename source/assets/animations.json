@@ -1,0 +1,57 @@
+{
+ "note": "Play from frame 0 once, then repeat the loop range. Show the still frame when reduced motion is on.",
+ "animations": [
+  {
+   "file": "1_plug_in.json",
+   "where": "Top of the page",
+   "width": 380,
+   "height": 300,
+   "fps": 60,
+   "frames": 408,
+   "loop": [
+    60,
+    408
+   ],
+   "still": 216
+  },
+  {
+   "file": "2_download.json",
+   "where": "Step 1, Download and open",
+   "width": 380,
+   "height": 300,
+   "fps": 60,
+   "frames": 414,
+   "loop": [
+    60,
+    414
+   ],
+   "still": 276
+  },
+  {
+   "file": "3_allow.json",
+   "where": "Step 2, Allow and install",
+   "width": 380,
+   "height": 300,
+   "fps": 60,
+   "frames": 348,
+   "loop": [
+    60,
+    348
+   ],
+   "still": 216
+  },
+  {
+   "file": "4_turn_on.json",
+   "where": "Step 3, Turn it on",
+   "width": 380,
+   "height": 300,
+   "fps": 60,
+   "frames": 432,
+   "loop": [
+    60,
+    432
+   ],
+   "still": 240
+  }
+ ]
+}
